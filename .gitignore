@@ -1,0 +1,23 @@
+# dependencies and builds
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.vercel
+__pycache__/
+*.pyc
+
+# secrets and local settings: never commit keys
+.env
+.env.*
+!.env.example
+*.local
+api_key
+device.json
+.mcp.json
+
+# editors and OS
+.DS_Store
+.vscode/
+.idea/

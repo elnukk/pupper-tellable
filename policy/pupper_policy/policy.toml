@@ -1,0 +1,52 @@
+# The policy: which class of action each tool is, and the gate's fixed settings.
+# Human-readable and versioned with the code. Per-family values (allowed senders,
+# quiet hours, caps) live in Supabase (public.rules, versioned by rules_version).
+#
+# A tool that is not listed here is denied (UNKNOWN_TOOL_OR_ACTOR), so a new tool
+# can't run until someone decides what kind of action it is. Classes are defined
+# in gate.py (decide); docs/policy-gate.md has the catalog.
+
+policy_version = 1
+
+[settings]
+# Proposals within this many seconds after Pupper played or read family content
+# carry that content's id (request_origin_content_ids): best-effort taint.
+origin_window_s = 45
+consent_ttl_s = 120
+# Destructive actions always need Grandma's spoken confirmation. Not configurable:
+# the gate ignores any value other than true.
+destructive_actions_need_confirmation = true
+
+[tools]
+# --- always
+stop = { class = "stop" }
+send_help_request = { class = "help" }
+# --- reading, no side effects
+robot_status = { class = "read" }
+check_inbox = { class = "read" }
+list_stories = { class = "read" }
+# --- motion (the lab's tools)
+stand_up = { class = "motion" }
+lie_down = { class = "motion" }
+turn = { class = "motion" }
+move = { class = "motion" }
+arc = { class = "motion" }
+play_trick = { class = "motion" }
+interactive_action = { class = "motion" }
+follow = { class = "follow" }
+# --- family messages (R1, R2)
+offer_message = { class = "offer", target = "message_id" }
+play_message = { class = "consented", scope = "play_message", target = "message_id", needs_offer = true }
+record_reply = { class = "consented", scope = "record_reply", target = "message_id" }
+# --- questions and stories (R6, R3)
+ask_question = { class = "ask_question", target = "question_id" }
+record_story = { class = "consented", scope = "record_story", target = "question_id" }
+play_story = { class = "retell", target = "story_id" }
+delete_story = { class = "destructive", scope = "delete_story", target = "story_id" }
+# --- rules (R5): the agent may ask, never decide
+ask_rule_change = { class = "ask_rule_change", target = "change_id" }
+confirm_rule_change = { class = "rules_edit" }
+edit_rules = { class = "rules_edit" }
+add_sender = { class = "rules_edit" }
+# --- audit (R7)
+whats_new_today = { class = "audit_read" }

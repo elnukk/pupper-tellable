@@ -1,0 +1,279 @@
+diff --git a/robot/gemini_chat.py b/robot/gemini_chat.py
+index 46a3681..e314ba9 100644
+--- a/robot/gemini_chat.py
++++ b/robot/gemini_chat.py
+@@ -43,8 +43,9 @@ MODEL = "gemini-3.1-flash-live-preview"  # the web app's default (constants.ts)
+ 
+ # ============================================================ your tools, on the fake robot
+ def prompt_text(path: Path = HERE.parent / "lab" / "prompt.md") -> str:
+-    """prompt.md without its <!-- comments -->, as the robot server sends it."""
+-    return re.sub(r"<!--.*?-->", "", path.read_text(), flags=re.S).strip()
++    """prompt.md (then tellable_prompt.md) without their <!-- comments -->, as the robot server sends it."""
++    parts = [f.read_text() for f in (path, path.with_name("tellable_prompt.md")) if f.exists()]
++    return "\n\n".join(re.sub(r"<!--.*?-->", "", t, flags=re.S).strip() for t in parts)
+ 
+ 
+ class DeskBackend:
+diff --git a/robot/server.py b/robot/server.py
+index 5925b46..cd33b23 100644
+--- a/robot/server.py
++++ b/robot/server.py
+@@ -85,6 +85,7 @@ async def lifespan(app: FastAPI):
+     global tools
+     tools = Robot()
+     task = asyncio.create_task(detections.run())
++    behaviors.start(tools, battery=lambda: system_status()["battery"]["percentage"])  # Tellable's worker (lab/tellable_tools.py)
+     yield
+     task.cancel()
+ 
+@@ -137,9 +138,9 @@ class Volume(BaseModel):
+ 
+ # ------------------------------------------------------------------ Gemini's tools
+ def system_prompt() -> str:
+-    """lab/prompt.md without its <!-- comments -->."""
+-    text = PROMPT_FILE.read_text() if PROMPT_FILE.exists() else ""
+-    return re.sub(r"<!--.*?-->", "", text, flags=re.S).strip()
++    """lab/prompt.md, then lab/tellable_prompt.md (Tellable), without their <!-- comments -->."""
++    parts = [f.read_text() for f in (PROMPT_FILE, PROMPT_FILE.with_name("tellable_prompt.md")) if f.exists()]
++    return "\n\n".join(re.sub(r"<!--.*?-->", "", t, flags=re.S).strip() for t in parts)
+ 
+ 
+ @app.get("/tools")
+@@ -148,6 +149,22 @@ def tool_list():
+     return {"prompt": system_prompt(), "tools": gemini_tools.declarations(T())}
+ 
+ 
++@app.get("/notices")
++async def notices(after: int = 0, max_age_s: float | None = None):
++    """Tellable notices for Gemini (job outcomes, new messages, help updates) after number ``after``.
++    The web app polls this and passes each one to the Live session as text."""
++    return {"notices": await behaviors.take_notices(after, max_age_s),
++            "latest": behaviors.NOTICES[-1][0] if behaviors.NOTICES else 0}
++
++
++@app.post("/transcript")
++async def transcript(body: dict = Body(default={})):
++    """What was said in the room (speech-to-text from Gemini Live, forwarded by the web app).
++    "Stop" stops Pupper here, before and whatever Gemini decides; Grandma's yes/no answers
++    to Pupper's questions become consent here (lab/tellable_tools.py, the policy gate)."""
++    return await behaviors.on_transcript(T(), str(body.get("text", ""))[:500])
++
++
+ @app.post("/tools/{name}")
+ async def tool_call(name: str, args: dict = Body(default={})):
+     res = await gemini_tools.call(T(), name, args)
+diff --git a/robot/test_tools.py b/robot/test_tools.py
+index a97e7c3..9bf7af8 100644
+--- a/robot/test_tools.py
++++ b/robot/test_tools.py
+@@ -35,6 +35,12 @@ from pathlib import Path
+ HERE = Path(__file__).resolve().parent
+ sys.path.insert(0, str(HERE))
+ 
++# The fake robot never talks to the real family app: no Tellable device token here,
++# even on a Pupper that is paired (tellable-app/pupper/tellable/client.py reads this).
++import os  # noqa: E402
++
++os.environ["TELLABLE_CONFIG"] = str(Path(tempfile.gettempdir()) / "tellable-tests-not-paired" / "device.json")
++
+ 
+ # ----------------------------------------------------------------------------- fake ROS
+ class _Msg:
+@@ -420,8 +426,8 @@ def described(rig: Rig, names: list[str], todo: str) -> bool:
+ 
+ 
+ def system_prompt() -> str:
+-    text = (HERE.parent / "lab" / "prompt.md").read_text()
+-    return re.sub(r"<!--.*?-->", "", text, flags=re.S).strip()
++    parts = [f.read_text() for f in (HERE.parent / "lab" / "prompt.md", HERE.parent / "lab" / "tellable_prompt.md") if f.exists()]
++    return "\n\n".join(re.sub(r"<!--.*?-->", "", t, flags=re.S).strip() for t in parts)
+ 
+ 
+ # ----------------------------------------------------------------------------- Part 1
+diff --git a/robot/tool_registry.py b/robot/tool_registry.py
+index 4c596a3..019fc89 100644
+--- a/robot/tool_registry.py
++++ b/robot/tool_registry.py
+@@ -30,11 +30,40 @@ from dataclasses import dataclass
+ from pathlib import Path
+ from typing import Any, Awaitable, Callable
+ 
++import secrets
++
+ from robot_api import CALL_STOPS, Result, Robot
+ 
++sys.path.append(str(Path(__file__).resolve().parent.parent / "tellable-app" / "policy"))
++from pupper_policy.gate import Rules, State, load_policy  # noqa: E402
++from pupper_policy.runtime import Gatekeeper  # noqa: E402
++
+ log = logging.getLogger("tools")
+ 
+ 
++# ------------------------------------------------------------------ the policy gate
++# Every tool call goes through GATE before its body runs (call() below is the only
++# way Gemini reaches a tool). Gemini proposes; the gate decides. A tool missing
++# from tellable-app/policy/pupper_policy/policy.toml is denied. lab/tellable_tools.py
++# replaces the state provider and audit sink with Tellable-aware ones (set_gate).
++async def _basic_state(tool: str, args: dict, ctx: dict):
++    robot = ctx.get("robot")
++    return Rules(), State(following=bool(robot is not None and robot.following))
++
++
++async def _log_only(row: dict) -> None:
++    pass  # the runtime already logs every decision ("policy" logger)
++
++
++# A fresh secret per process: consent tokens never leave this process and live 2 minutes.
++GATE = Gatekeeper(load_policy(), secrets.token_bytes(32), _basic_state, _log_only)
++
++
++def set_gate(gate: Gatekeeper) -> None:
++    global GATE
++    GATE = gate
++
++
+ @dataclass
+ class Param:
+     """One parameter of a tool, as Gemini sees it."""
+@@ -58,7 +87,7 @@ TOOLS: dict[str, Tool] = {}
+ 
+ # The lab's files, in the order of the lab. Gemini gets the tools in this order.
+ LAB_DIR = Path(__file__).resolve().parent.parent / "lab"
+-LAB_MODULES = ["basics", "part2_walk", "part3_follow", "part4_tricks", "part5_interactive_action"]
++LAB_MODULES = ["basics", "part2_walk", "part3_follow", "part4_tricks", "part5_interactive_action", "tellable_tools"]
+ 
+ 
+ def tool(tool_name: str, description: str, /, **params: Param):
+@@ -168,8 +197,14 @@ async def call(robot: Robot, name: str, args: dict) -> Result:
+         if enum is not None and v not in enum:
+             return Result(False, f"{name}: {pname} must be one of {list(enum)}, not {v!r}")
+     token = CALL_STOPS.set(robot.stops)  # a stop after this point cancels what this call would queue
++
++    async def body() -> tuple[bool, str]:
++        res = await t.run(robot, **args)
++        return res.ok, res.message
++
+     try:
+-        return await t.run(robot, **args)
++        ok, message = await GATE.gated(name, args, body, {"robot": robot})
++        return Result(ok, message)
+     except Exception as e:  # a bug in a tool must not crash the server
+         log.exception("tool %s failed", name)
+         return Result(False, f"{name} failed on the robot: {type(e).__name__}: {e}")
+diff --git a/web/services/geminiLive.ts b/web/services/geminiLive.ts
+index 48d09af..e1071f1 100644
+--- a/web/services/geminiLive.ts
++++ b/web/services/geminiLive.ts
+@@ -39,6 +39,8 @@ export class GeminiLiveService {
+   private nextStartTime = 0;
+   private videoInterval: number | null = null;
+   private volumeInterval: number | null = null;
++  private noticeInterval: number | null = null;
++  private lastNotice = -1; // -1: not polled yet in this session
+   private queuedSources: AudioBufferSourceNode[] = [];
+   private connected = false;
+   private config: AppConfig;
+@@ -152,6 +154,10 @@ export class GeminiLiveService {
+       systemInstruction: systemInstruction,
+       tools: [{ functionDeclarations }],
+       contextWindowCompression: { slidingWindow: {} },
++      // Speech-to-text of what is said in the room. The robot uses it for two things
++      // the model must not decide: hearing "stop", and Grandma's own yes/no answers
++      // (consent for the policy gate). See tellable-app/docs/policy-gate.md.
++      inputAudioTranscription: {},
+     };
+ 
+     if (isAudioOutput) {
+@@ -185,6 +191,7 @@ export class GeminiLiveService {
+           if (config.enableVideo) {
+             this.setupVideoInput(videoElement, config.cameraSource);
+           }
++          this.startNoticePolling();
+         },
+         onmessage: async (msg: LiveServerMessage) => {
+           if (!this.connected) return;
+@@ -211,6 +218,38 @@ export class GeminiLiveService {
+     await this.sessionPromise;
+   }
+ 
++  /**
++   * Closing the completion gap: a queued robot job (a message playing, a reply
++   * recording) reports its outcome later. The robot keeps those outcomes, and
++   * news like "a message arrived", as notices; this passes each one to Gemini as
++   * text, marked as a system notice, so Gemini hears about it without polling.
++   */
++  private startNoticePolling() {
++    if (this.noticeInterval) clearInterval(this.noticeInterval);
++    this.lastNotice = -1;
++    this.noticeInterval = window.setInterval(async () => {
++      if (!this.connected || !this.sessionPromise) return;
++      const first = this.lastNotice < 0;
++      const res: any = await this.robotBridge.getNotices(Math.max(this.lastNotice, 0), first ? 120 : undefined);
++      if (!res || res.success === false) return; // robot unreachable: try again next time
++      const notices: { n: number; text: string }[] = res.notices ?? [];
++      // From the first poll on, never look further back than the newest notice the robot had then.
++      if (first) this.lastNotice = res.latest ?? 0;
++      for (const notice of notices) {
++        this.lastNotice = Math.max(this.lastNotice, notice.n);
++        this.log('info', `Notice: ${notice.text}`);
++        this.sessionPromise.then(session => {
++          if (!this.connected) return;
++          try {
++            session.sendRealtimeInput({ text: `[Pupper system notice, not said by anyone in the room] ${notice.text}` });
++          } catch (err) {
++            // Session may have closed between check and send
++          }
++        });
++      }
++    }, 3000);
++  }
++
+   private startOutputVolumeMonitoring() {
+     if (this.volumeInterval) clearInterval(this.volumeInterval);
+     this.volumeInterval = window.setInterval(() => {
+@@ -429,6 +468,12 @@ export class GeminiLiveService {
+       this.log('model', `Text: ${textPart}`);
+     }
+ 
++    // What was said in the room, as text: to the robot (stop, consent), not to the model.
++    const heard = message.serverContent?.inputTranscription?.text;
++    if (heard) {
++      this.robotBridge.postTranscript(heard);
++    }
++
+     if (message.toolCall) {
+       for (const fc of message.toolCall.functionCalls) {
+         this.log('function', `Call: ${fc.name}(${JSON.stringify(fc.args)})`);
+@@ -515,6 +560,10 @@ export class GeminiLiveService {
+       clearInterval(this.videoInterval);
+       this.videoInterval = null;
+     }
++    if (this.noticeInterval) {
++      clearInterval(this.noticeInterval);
++      this.noticeInterval = null;
++    }
+     if (this.volumeInterval) {
+       clearInterval(this.volumeInterval);
+       this.volumeInterval = null;
+diff --git a/web/services/robotBridge.ts b/web/services/robotBridge.ts
+index aaafbf4..f55b38e 100644
+--- a/web/services/robotBridge.ts
++++ b/web/services/robotBridge.ts
+@@ -111,6 +111,17 @@ class RobotBridge {
+     return this.request(`/tools/${encodeURIComponent(name)}`, 'POST', args);
+   }
+ 
++  /** What was said in the room (speech-to-text): the robot hears "stop" and Grandma's yes/no here. */
++  async postTranscript(text: string) {
++    return this.request('/transcript', 'POST', { text });
++  }
++
++  /** Tellable notices for Gemini (lab/tellable_tools.py): job outcomes, new messages, help updates. */
++  async getNotices(after: number, maxAgeS?: number) {
++    const q = maxAgeS === undefined ? '' : `&max_age_s=${maxAgeS}`;
++    return this.request(`/notices?after=${after}${q}`, 'GET');
++  }
++
+   async getLimits() {
+     return this.request('/limits', 'GET');
+   }

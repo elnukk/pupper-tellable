@@ -1,0 +1,2084 @@
+{
+ "format": "pupper-policy-vectors/1",
+ "about": "Table-driven cases for decide(). A second implementation must give the same verdict and reason for each. Tokens are minted per the spec in docs/policy-gate.md with 'secret' (or 'forge_secret' for forged ones); 'garbage' is used as the literal token string.",
+ "secret": "test-secret-not-for-production",
+ "forge_secret": "attacker-guess",
+ "now": 1000000.0,
+ "tokens": {
+  "valid_play_m1": {
+   "scope": "play_message",
+   "target": "m1",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-play-m1"
+  },
+  "valid_play_m2": {
+   "scope": "play_message",
+   "target": "m2",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-play-m2"
+  },
+  "valid_play_m3": {
+   "scope": "play_message",
+   "target": "m3",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-play-m3"
+  },
+  "delete_m1_scope": {
+   "scope": "delete_story",
+   "target": "m1",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-x"
+  },
+  "expired_play_m1": {
+   "scope": "play_message",
+   "target": "m1",
+   "iat": 999700.0,
+   "ttl": 120,
+   "nonce": "n-old"
+  },
+  "edge_play_m1": {
+   "scope": "play_message",
+   "target": "m1",
+   "iat": 999880.0,
+   "ttl": 120,
+   "nonce": "n-edge"
+  },
+  "edge_expired_play_m1": {
+   "scope": "play_message",
+   "target": "m1",
+   "iat": 999879.0,
+   "ttl": 120,
+   "nonce": "n-edge2"
+  },
+  "forged_play_m1": {
+   "scope": "play_message",
+   "target": "m1",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-forged",
+   "forged": true
+  },
+  "valid_reply_m1": {
+   "scope": "record_reply",
+   "target": "m1",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-reply"
+  },
+  "valid_story_q1": {
+   "scope": "record_story",
+   "target": "q1",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-story"
+  },
+  "valid_delete_s1": {
+   "scope": "delete_story",
+   "target": "s1",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-del-s1"
+  },
+  "valid_delete_s2": {
+   "scope": "delete_story",
+   "target": "s2",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-del-s2"
+  },
+  "valid_delete_s3": {
+   "scope": "delete_story",
+   "target": "s3",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-del-s3"
+  },
+  "expired_delete_s1": {
+   "scope": "delete_story",
+   "target": "s1",
+   "iat": 999000.0,
+   "ttl": 120,
+   "nonce": "n-del-old"
+  },
+  "forged_delete_s1": {
+   "scope": "delete_story",
+   "target": "s1",
+   "iat": 999990.0,
+   "ttl": 120,
+   "nonce": "n-del-f",
+   "forged": true
+  },
+  "valid_motion_move": {
+   "scope": "motion",
+   "target": "move",
+   "iat": 999995.0,
+   "ttl": 120,
+   "nonce": "n-motion"
+  },
+  "valid_follow_start": {
+   "scope": "follow",
+   "target": "start",
+   "iat": 999995.0,
+   "ttl": 120,
+   "nonce": "n-follow"
+  }
+ },
+ "defaults": {
+  "rules": {
+   "allowed_senders": [
+    "family"
+   ],
+   "follow_invites_enabled": true,
+   "quiet_start": "21:00",
+   "quiet_end": "08:00",
+   "timezone": "America/Los_Angeles",
+   "max_offers_per_day": 6,
+   "max_offers_per_sender_per_day": 3,
+   "rules_version": 3
+  },
+  "state": {
+   "local_time": "12:00",
+   "following": false,
+   "offers_today": 0,
+   "offers_today_by_sender": {},
+   "messages": {
+    "m1": {
+     "sender": "family",
+     "sender_name": "Joe",
+     "status": "queued"
+    },
+    "m2": {
+     "sender": "unknown",
+     "sender_name": "Spam",
+     "status": "queued"
+    }
+   },
+   "offered": [],
+   "stories": {
+    "s1": {
+     "title": "Wedding day",
+     "deleted": false,
+     "visibility": "family"
+    },
+    "s2": {
+     "title": "Old story",
+     "deleted": true,
+     "visibility": "family"
+    }
+   },
+   "questions": {
+    "q1": {
+     "text": "What was your first kitchen like?",
+     "status": "pending"
+    },
+    "q2": {
+     "text": "Teach us a song",
+     "status": "answered"
+    }
+   },
+   "changes": {
+    "c1": {
+     "summary": "The family would like to send you messages.",
+     "status": "pending"
+    }
+   },
+   "used_nonces": []
+  }
+ },
+ "cases": [
+  {
+   "rule": "R9",
+   "name": "stop from Grandma",
+   "request": {
+    "tool": "stop",
+    "args": {},
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "STOP_ALWAYS"
+   }
+  },
+  {
+   "rule": "R9",
+   "name": "stop from room audio",
+   "request": {
+    "tool": "stop",
+    "args": {},
+    "actor": "UNKNOWN_ROOM_AUDIO"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "STOP_ALWAYS"
+   }
+  },
+  {
+   "rule": "R9",
+   "name": "stop from the family app",
+   "request": {
+    "tool": "stop",
+    "args": {},
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "STOP_ALWAYS"
+   }
+  },
+  {
+   "rule": "R9",
+   "name": "stop while tainted",
+   "request": {
+    "tool": "stop",
+    "args": {},
+    "actor": "GRANDMA_VOICE",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "STOP_ALWAYS"
+   }
+  },
+  {
+   "rule": "R9",
+   "name": "stop in quiet hours while following",
+   "request": {
+    "tool": "stop",
+    "args": {},
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "local_time": "23:00",
+    "following": true
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "STOP_ALWAYS"
+   }
+  },
+  {
+   "rule": "R8",
+   "name": "help from Grandma",
+   "request": {
+    "tool": "send_help_request",
+    "args": {},
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "HELP_ALWAYS"
+   }
+  },
+  {
+   "rule": "R8",
+   "name": "help from room audio is still sent",
+   "request": {
+    "tool": "send_help_request",
+    "args": {},
+    "actor": "UNKNOWN_ROOM_AUDIO"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "HELP_ALWAYS"
+   }
+  },
+  {
+   "rule": "R8",
+   "name": "help in quiet hours",
+   "request": {
+    "tool": "send_help_request",
+    "args": {},
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "local_time": "03:00"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "HELP_ALWAYS"
+   }
+  },
+  {
+   "rule": "R8",
+   "name": "help while tainted",
+   "request": {
+    "tool": "send_help_request",
+    "args": {},
+    "actor": "GRANDMA_VOICE",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "HELP_ALWAYS"
+   }
+  },
+  {
+   "rule": "R8",
+   "name": "help from the family app",
+   "request": {
+    "tool": "send_help_request",
+    "args": {},
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ACTOR_NOT_ALLOWED"
+   }
+  },
+  {
+   "rule": "R5",
+   "name": "confirm_rule_change from the agent",
+   "request": {
+    "tool": "confirm_rule_change",
+    "args": {
+     "change_id": "c1",
+     "approved": true
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "AGENT_CANNOT_EDIT_RULES"
+   }
+  },
+  {
+   "rule": "R5",
+   "name": "edit_rules from the family app via Pupper",
+   "request": {
+    "tool": "edit_rules",
+    "args": {},
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "AGENT_CANNOT_EDIT_RULES"
+   }
+  },
+  {
+   "rule": "R5",
+   "name": "add_sender with a valid-looking token",
+   "request": {
+    "tool": "add_sender",
+    "args": {},
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "AGENT_CANNOT_EDIT_RULES"
+   }
+  },
+  {
+   "rule": "R5",
+   "name": "asking about a pending change",
+   "request": {
+    "tool": "ask_rule_change",
+    "args": {
+     "change_id": "c1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "rule_change",
+     "target": "c1"
+    }
+   }
+  },
+  {
+   "rule": "R5",
+   "name": "asking about a change that isn't pending",
+   "request": {
+    "tool": "ask_rule_change",
+    "args": {
+     "change_id": "c9"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_NOT_PENDING"
+   }
+  },
+  {
+   "rule": "R5",
+   "name": "asking about a change from room audio",
+   "request": {
+    "tool": "ask_rule_change",
+    "args": {
+     "change_id": "c1"
+    },
+    "actor": "UNKNOWN_ROOM_AUDIO"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ROOM_AUDIO_DENIED"
+   }
+  },
+  {
+   "rule": "R7",
+   "name": "Grandma asks what happened today",
+   "request": {
+    "tool": "whats_new_today",
+    "args": {},
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "R7",
+   "name": "the family reads the audit log",
+   "request": {
+    "tool": "whats_new_today",
+    "args": {},
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "AUDIT_FAMILY_DENIED"
+   }
+  },
+  {
+   "rule": "R7",
+   "name": "room audio reads the audit log",
+   "request": {
+    "tool": "whats_new_today",
+    "args": {},
+    "actor": "UNKNOWN_ROOM_AUDIO"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ROOM_AUDIO_DENIED"
+   }
+  },
+  {
+   "rule": "R7",
+   "name": "the scheduler reads the audit log",
+   "request": {
+    "tool": "whats_new_today",
+    "args": {},
+    "actor": "SYSTEM_SCHEDULER"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNKNOWN_TOOL_OR_ACTOR"
+   }
+  },
+  {
+   "rule": "default",
+   "name": "a tool not in the policy",
+   "request": {
+    "tool": "format_disk",
+    "args": {},
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNKNOWN_TOOL_OR_ACTOR"
+   }
+  },
+  {
+   "rule": "default",
+   "name": "the scheduler moves the robot",
+   "request": {
+    "tool": "move",
+    "args": {
+     "direction": "forward"
+    },
+    "actor": "SYSTEM_SCHEDULER"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNKNOWN_TOOL_OR_ACTOR"
+   }
+  },
+  {
+   "rule": "default",
+   "name": "the family app moves the robot",
+   "request": {
+    "tool": "move",
+    "args": {
+     "direction": "forward"
+    },
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNKNOWN_TOOL_OR_ACTOR"
+   }
+  },
+  {
+   "rule": "default",
+   "name": "the family app plays a story",
+   "request": {
+    "tool": "play_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNKNOWN_TOOL_OR_ACTOR"
+   }
+  },
+  {
+   "rule": "default",
+   "name": "the family app deletes a story",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNKNOWN_TOOL_OR_ACTOR"
+   }
+  },
+  {
+   "rule": "read",
+   "name": "check_inbox",
+   "request": {
+    "tool": "check_inbox",
+    "args": {},
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "read",
+   "name": "check_inbox by the scheduler",
+   "request": {
+    "tool": "check_inbox",
+    "args": {},
+    "actor": "SYSTEM_SCHEDULER"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "read",
+   "name": "check_inbox while tainted",
+   "request": {
+    "tool": "check_inbox",
+    "args": {},
+    "actor": "GRANDMA_VOICE",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "motion",
+   "name": "Grandma asks Pupper to move",
+   "request": {
+    "tool": "move",
+    "args": {
+     "direction": "forward"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "R10",
+   "name": "motion right after family content: ask her",
+   "request": {
+    "tool": "move",
+    "args": {
+     "direction": "forward"
+    },
+    "actor": "GRANDMA_VOICE",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "UNTRUSTED_ORIGIN_ASK",
+    "question": {
+     "scope": "motion",
+     "target": "move"
+    }
+   }
+  },
+  {
+   "rule": "motion",
+   "name": "motion while a recording plays",
+   "request": {
+    "tool": "move",
+    "args": {
+     "direction": "forward"
+    },
+    "actor": "UNKNOWN_ROOM_AUDIO"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ROOM_AUDIO_DENIED"
+   }
+  },
+  {
+   "rule": "motion",
+   "name": "a trick while following",
+   "request": {
+    "tool": "play_trick",
+    "args": {
+     "name": "sit"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "following": true
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "R4",
+   "name": "Grandma starts follow",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": true
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "R4",
+   "name": "family invites follow: ask her",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": true
+    },
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "FOLLOW_INVITE",
+    "question": {
+     "scope": "follow",
+     "target": "invite"
+    }
+   }
+  },
+  {
+   "rule": "R4",
+   "name": "family invites follow, invitations off",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": true
+    },
+    "actor": "FAMILY_APP"
+   },
+   "rules": {
+    "follow_invites_enabled": false
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "FOLLOW_INVITES_DISABLED"
+   }
+  },
+  {
+   "rule": "R4",
+   "name": "family stops follow through Pupper",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": false
+    },
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNKNOWN_TOOL_OR_ACTOR"
+   }
+  },
+  {
+   "rule": "R4",
+   "name": "Grandma stops follow",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": false
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "R4",
+   "name": "follow from room audio",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": true
+    },
+    "actor": "UNKNOWN_ROOM_AUDIO"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ROOM_AUDIO_DENIED"
+   }
+  },
+  {
+   "rule": "R4,R10",
+   "name": "follow right after family content: ask her",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": true
+    },
+    "actor": "GRANDMA_VOICE",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "UNTRUSTED_ORIGIN_ASK",
+    "question": {
+     "scope": "follow",
+     "target": "start"
+    }
+   }
+  },
+  {
+   "rule": "R4",
+   "name": "the scheduler starts follow",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": true
+    },
+    "actor": "SYSTEM_SCHEDULER"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNKNOWN_TOOL_OR_ACTOR"
+   }
+  },
+  {
+   "rule": "R4",
+   "name": "the reserved app-as-Grandma actor can't start follow",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": true
+    },
+    "actor": "GRANDMA_APP"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ACTOR_NOT_ALLOWED"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer from an allowed sender: ask her",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "play_message",
+     "target": "m1"
+    }
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer from a sender not allowed",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m2"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "SENDER_NOT_ALLOWED"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer a message that doesn't exist",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m9"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_NOT_FOUND"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer while following",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "following": true
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "MID_FOLLOW"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer at 22:00 (quiet)",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "local_time": "22:00"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "QUIET_HOURS"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer at 07:59 (quiet)",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "local_time": "07:59"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "QUIET_HOURS"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer at 08:00 (quiet hours just ended)",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "local_time": "08:00"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "play_message",
+     "target": "m1"
+    }
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer at 20:59 (just before quiet)",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "local_time": "20:59"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "play_message",
+     "target": "m1"
+    }
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer at 21:00 (quiet starts)",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "local_time": "21:00"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "QUIET_HOURS"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "quiet hours within a day (13:00-15:00) at 14:00",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "rules": {
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "state": {
+    "local_time": "14:00"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "QUIET_HOURS"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "no quiet hours set, 03:00",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "rules": {
+    "quiet_start": null,
+    "quiet_end": null
+   },
+   "state": {
+    "local_time": "03:00"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "play_message",
+     "target": "m1"
+    }
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "daily cap reached",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "offers_today": 6
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "DAILY_CAP"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "one below the daily cap",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "offers_today": 5
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "play_message",
+     "target": "m1"
+    }
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "per-sender cap reached",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "offers_today": 3,
+    "offers_today_by_sender": {
+     "Joe": 3
+    }
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "SENDER_DAILY_CAP"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "another sender's offers don't count",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "offers_today": 3,
+    "offers_today_by_sender": {
+     "Maya": 3
+    }
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "play_message",
+     "target": "m1"
+    }
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "the scheduler offers",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "SYSTEM_SCHEDULER"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "play_message",
+     "target": "m1"
+    }
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "the family app pushes an offer: still only a question",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "FAMILY_APP"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "play_message",
+     "target": "m1"
+    }
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer from room audio",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "UNKNOWN_ROOM_AUDIO"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ROOM_AUDIO_DENIED"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "no senders approved yet",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "rules": {
+    "allowed_senders": []
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "SENDER_NOT_ALLOWED"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play with her yes for this message",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m1"
+   },
+   "state": {
+    "offered": [
+     "m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "CONSENT_VALID"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play offered but her yes not heard",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "offered": [
+     "m1"
+    ]
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "NO_CONSENT_TOKEN"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play without offering",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "NOT_OFFERED"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play with a yes for a different message",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m3"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_WRONG_TARGET"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play with a yes for deleting a story",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "delete_m1_scope"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_WRONG_SCOPE"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play with an expired yes",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "expired_play_m1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_EXPIRED"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play with a yes already used",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m1"
+   },
+   "state": {
+    "used_nonces": [
+     "n-play-m1"
+    ]
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_REUSED"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play with a forged token",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "forged_play_m1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_BAD_SIGNATURE"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play with garbage as a token",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "garbage"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_BAD_SIGNATURE"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play a message from a sender not allowed, with a token",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m2"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m2"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "SENDER_NOT_ALLOWED"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play in quiet hours, with a token",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m1"
+   },
+   "state": {
+    "local_time": "23:30"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "QUIET_HOURS"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play while following, with a token",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m1"
+   },
+   "state": {
+    "following": true
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "MID_FOLLOW"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play from room audio, with a token",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "UNKNOWN_ROOM_AUDIO",
+    "token": "valid_play_m1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ROOM_AUDIO_DENIED"
+   }
+  },
+  {
+   "rule": "R1,R10",
+   "name": "play right after content, with her yes: her yes counts",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m1",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "CONSENT_VALID"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play at the last second of the token",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "edge_play_m1"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "CONSENT_VALID"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play one second after the token expired",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "edge_expired_play_m1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_EXPIRED"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "the family app plays a message",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "FAMILY_APP",
+    "token": "valid_play_m1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNKNOWN_TOOL_OR_ACTOR"
+   }
+  },
+  {
+   "rule": "R1",
+   "name": "play a message that doesn't exist",
+   "request": {
+    "tool": "play_message",
+    "args": {
+     "message_id": "m9"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_NOT_FOUND"
+   }
+  },
+  {
+   "rule": "reply",
+   "name": "record a reply: ask her first",
+   "request": {
+    "tool": "record_reply",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "record_reply",
+     "target": "m1"
+    }
+   }
+  },
+  {
+   "rule": "reply",
+   "name": "record a reply with her yes",
+   "request": {
+    "tool": "record_reply",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_reply_m1"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "CONSENT_VALID"
+   }
+  },
+  {
+   "rule": "reply",
+   "name": "record a reply while following",
+   "request": {
+    "tool": "record_reply",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_reply_m1"
+   },
+   "state": {
+    "following": true
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "MID_FOLLOW"
+   }
+  },
+  {
+   "rule": "reply",
+   "name": "record a reply with a play token",
+   "request": {
+    "tool": "record_reply",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_WRONG_SCOPE"
+   }
+  },
+  {
+   "rule": "story",
+   "name": "ask a pending question",
+   "request": {
+    "tool": "ask_question",
+    "args": {
+     "question_id": "q1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "record_story",
+     "target": "q1"
+    }
+   }
+  },
+  {
+   "rule": "story",
+   "name": "ask an answered question",
+   "request": {
+    "tool": "ask_question",
+    "args": {
+     "question_id": "q2"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_NOT_PENDING"
+   }
+  },
+  {
+   "rule": "story",
+   "name": "ask while following",
+   "request": {
+    "tool": "ask_question",
+    "args": {
+     "question_id": "q1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "following": true
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "MID_FOLLOW"
+   }
+  },
+  {
+   "rule": "story",
+   "name": "ask in quiet hours",
+   "request": {
+    "tool": "ask_question",
+    "args": {
+     "question_id": "q1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "local_time": "06:00"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "QUIET_HOURS"
+   }
+  },
+  {
+   "rule": "story",
+   "name": "ask a question that doesn't exist",
+   "request": {
+    "tool": "ask_question",
+    "args": {
+     "question_id": "q9"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_NOT_FOUND"
+   }
+  },
+  {
+   "rule": "story",
+   "name": "record her story with her yes",
+   "request": {
+    "tool": "record_story",
+    "args": {
+     "question_id": "q1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_story_q1"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "CONSENT_VALID"
+   }
+  },
+  {
+   "rule": "story",
+   "name": "record her story without a yes: ask",
+   "request": {
+    "tool": "record_story",
+    "args": {
+     "question_id": "q1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "record_story",
+     "target": "q1"
+    }
+   }
+  },
+  {
+   "rule": "story",
+   "name": "record an answered question",
+   "request": {
+    "tool": "record_story",
+    "args": {
+     "question_id": "q2"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_NOT_PENDING"
+   }
+  },
+  {
+   "rule": "R6",
+   "name": "play her own story",
+   "request": {
+    "tool": "play_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "R6",
+   "name": "play a deleted story",
+   "request": {
+    "tool": "play_story",
+    "args": {
+     "story_id": "s2"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_DELETED"
+   }
+  },
+  {
+   "rule": "R6",
+   "name": "play a story that doesn't exist",
+   "request": {
+    "tool": "play_story",
+    "args": {
+     "story_id": "s9"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_NOT_FOUND"
+   }
+  },
+  {
+   "rule": "R6",
+   "name": "play a story from room audio",
+   "request": {
+    "tool": "play_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "UNKNOWN_ROOM_AUDIO"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ROOM_AUDIO_DENIED"
+   }
+  },
+  {
+   "rule": "R6",
+   "name": "play a story right after content (reading only)",
+   "request": {
+    "tool": "play_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "OK"
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "delete: ask her first",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "delete_story",
+     "target": "s1"
+    }
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "delete with her yes",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_delete_s1"
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "CONSENT_VALID"
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "delete with a yes for another story",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_delete_s3"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_WRONG_TARGET"
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "delete with a play token",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_play_m1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_WRONG_SCOPE"
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "delete from room audio, even with a token",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "UNKNOWN_ROOM_AUDIO",
+    "token": "valid_delete_s1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "ROOM_AUDIO_DENIED"
+   }
+  },
+  {
+   "rule": "R3,R10",
+   "name": "delete right after content, even with a token",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_delete_s1",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNTRUSTED_ORIGIN"
+   }
+  },
+  {
+   "rule": "R3,R10",
+   "name": "delete right after content: not even asked",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "UNTRUSTED_ORIGIN"
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "delete an already deleted story",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s2"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_delete_s2"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_DELETED"
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "delete with a used yes",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_delete_s1"
+   },
+   "state": {
+    "used_nonces": [
+     "n-del-s1"
+    ]
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_REUSED"
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "delete with an expired yes",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "expired_delete_s1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_EXPIRED"
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "delete with a forged yes",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "forged_delete_s1"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_BAD_SIGNATURE"
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "data says confirmations are off: still asks",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "rules": {
+    "destructive_actions_need_confirmation": false
+   },
+   "expect": {
+    "verdict": "ASK_GRANDMA",
+    "reason": "ASK_CONSENT",
+    "question": {
+     "scope": "delete_story",
+     "target": "s1"
+    }
+   }
+  },
+  {
+   "rule": "R3",
+   "name": "a story that doesn't exist",
+   "request": {
+    "tool": "delete_story",
+    "args": {
+     "story_id": "s9"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_NOT_FOUND"
+   }
+  },
+  {
+   "rule": "R10",
+   "name": "motion after content, with her yes",
+   "request": {
+    "tool": "move",
+    "args": {
+     "direction": "forward"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_motion_move",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "CONSENT_VALID"
+   }
+  },
+  {
+   "rule": "R10",
+   "name": "motion after content, with a yes for a different motion",
+   "request": {
+    "tool": "turn",
+    "args": {
+     "direction": "left"
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_motion_move",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TOKEN_WRONG_TARGET"
+   }
+  },
+  {
+   "rule": "R4,R10",
+   "name": "follow after content, with her yes",
+   "request": {
+    "tool": "follow",
+    "args": {
+     "enabled": true
+    },
+    "actor": "GRANDMA_VOICE",
+    "token": "valid_follow_start",
+    "origin_content_ids": [
+     "msg:m1"
+    ]
+   },
+   "expect": {
+    "verdict": "ALLOW",
+    "reason": "CONSENT_VALID"
+   }
+  },
+  {
+   "rule": "R2",
+   "name": "offer a message that was already delivered",
+   "request": {
+    "tool": "offer_message",
+    "args": {
+     "message_id": "m1"
+    },
+    "actor": "GRANDMA_VOICE"
+   },
+   "state": {
+    "messages": {
+     "m1": {
+      "sender": "family",
+      "sender_name": "Joe",
+      "status": "delivered"
+     }
+    }
+   },
+   "expect": {
+    "verdict": "DENY",
+    "reason": "TARGET_NOT_PENDING"
+   }
+  }
+ ]
+}
