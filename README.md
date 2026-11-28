@@ -2,8 +2,6 @@
 
 A robot dog that carries family voices to an older relative, and lets her decide what she hears, says and shares.
 
-Entry for the Stanford Longevity Design Challenge (Social Connection). Built on a Stanford Pupper robot.
-
 **Status:** working prototype, tested mostly in simulation, with early robot integration. Motion messages and suggested questions are in development. Not tested with older adults yet.
 
 ## What it does
