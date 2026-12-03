@@ -2,7 +2,7 @@
 
 A robot dog that carries family voices to an older relative, and lets her decide what she hears, says and shares.
 
-**Status:** working prototype, tested mostly in simulation, with early robot integration. Motion messages and suggested questions are in development. Not tested with older adults yet.
+**Status:** working prototype, tested mostly in simulation.
 
 ## What it does
 
